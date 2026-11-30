@@ -1,20 +1,12 @@
 import React, { useEffect, useState } from 'react'
-import { get, viewFromHash } from './lib.js'
+import { viewFromHash } from './lib.js'
+import { LanguageSwitch, useI18n } from './i18n.jsx'
 import Overview from './views/Overview.jsx'
 import Chat from './views/Chat.jsx'
 import Groups from './views/Groups.jsx'
 import Sem from './views/Sem.jsx'
 import Anomalies from './views/Anomalies.jsx'
 import ServiceNow from './views/ServiceNow.jsx'
-
-const VIEWS = {
-  overview: ['Workbench', 'Overview', Overview],
-  chat: ['Cortex', 'Ask the materials copilot', Chat],
-  groups: ['Quality', 'Heat-treatment group comparison', Groups],
-  sem: ['Quality', 'SEM fractography (U-Net ductile / brittle)', Sem],
-  anomalies: ['Quality', 'Nonconformances and failing routes', Anomalies],
-  servicenow: ['ITSM', 'ServiceNow incident preview', ServiceNow],
-}
 
 const ICONS = {
   overview: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -27,26 +19,31 @@ const ICONS = {
 
 export default function App() {
   const [view, setView] = useState(viewFromHash)
-  const [health, setHealth] = useState(null)
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'dark')
   const [menu, setMenu] = useState(false)
+  const { t } = useI18n()
 
   useEffect(() => {
     const onHash = () => { setView(viewFromHash()); setMenu(false) }
     window.addEventListener('hashchange', onHash)
-    get('/health').then(setHealth).catch(() => setHealth({ ok: false, mode: 'down' }))
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  const applyTheme = (t) => {
-    document.documentElement.dataset.theme = t
-    localStorage.setItem('wb-theme', t)
-    setTheme(t)
+  const applyTheme = (next) => {
+    document.documentElement.dataset.theme = next
+    localStorage.setItem('wb-theme', next)
+    setTheme(next)
   }
 
-  const [crumb, title, View] = VIEWS[view] || VIEWS.overview
-  const live = health?.mode === 'snowflake'
-  const suspended = /suspended/i.test(health?.reason || '') || health?.snowflakeSuspended === true
+  const pages = {
+    overview: [t.crumbOverview, t.titleOverview, Overview],
+    chat: [t.crumbChat, t.titleChat, Chat],
+    groups: [t.crumbQuality, t.titleGroups, Groups],
+    sem: [t.crumbQuality, t.titleSem, Sem],
+    anomalies: [t.crumbQuality, t.titleAnomalies, Anomalies],
+    servicenow: [t.crumbItsm, t.titleServiceNow, ServiceNow],
+  }
+  const [crumb, title, View] = pages[view] || pages.overview
 
   return (
     <div className="app">
@@ -56,21 +53,20 @@ export default function App() {
           <div><b>Materials Copilot</b><small>Snowflake Cortex · 4Cr13</small></div>
         </div>
         <nav className="nav">
-          <div className="group">Start</div>
-          <Nav href="#/overview" id="overview" view={view} label="Overview" />
-          <div className="group">Quality</div>
-          <Nav href="#/chat" id="chat" view={view} label="Cortex chat" live />
-          <Nav href="#/groups" id="groups" view={view} label="Group comparison" />
-          <Nav href="#/sem" id="sem" view={view} label="SEM fractography" />
-          <Nav href="#/anomalies" id="anomalies" view={view} label="Anomalies & 8D" />
-          <div className="group">ITSM</div>
-          <Nav href="#/servicenow" id="servicenow" view={view} label="ServiceNow preview" />
+          <div className="group">{t.navStart}</div>
+          <Nav href="#/overview" id="overview" view={view} label={t.navOverview} />
+          <div className="group">{t.navQuality}</div>
+          <Nav href="#/chat" id="chat" view={view} label={t.navChat} live={t.live} />
+          <Nav href="#/groups" id="groups" view={view} label={t.navGroups} />
+          <Nav href="#/sem" id="sem" view={view} label={t.navSem} />
+          <Nav href="#/anomalies" id="anomalies" view={view} label={t.navAnomalies} />
+          <div className="group">{t.navItsm}</div>
+          <Nav href="#/servicenow" id="servicenow" view={view} label={t.navServiceNow} />
         </nav>
         <div className="foot">
-          <div className="row"><span>{health ? (live ? `Cortex · ${health.cortex}` : suspended ? 'Snowflake account suspended · warehouse mirror' : 'Local mirror · Cortex mocked') : 'Connecting…'}</span></div>
           <div className="row">
             <button className="toggle" type="button" onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}>
-              {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+              {theme === 'dark' ? t.lightTheme : t.darkTheme}
             </button>
             <a href="https://github.com/Shyam-Gupta-Chiliveri/Snowflake-Cortex-Materials-Copilot" target="_blank" rel="noreferrer">GitHub</a>
           </div>
@@ -78,19 +74,16 @@ export default function App() {
       </aside>
       <div className="main">
         <header className="top">
-          <button className="toggle menu-btn" type="button" onClick={() => setMenu((m) => !m)}>Menu</button>
+          <button className="toggle menu-btn" type="button" onClick={() => setMenu((m) => !m)}>{t.menu}</button>
           <div>
             <div className="crumb">{crumb}</div>
             <h1>{title}</h1>
           </div>
           <div className="spacer" />
-          <span className={`live${live ? '' : ' warn'}`}>
-            <i />
-            {live ? 'Live on Snowflake' : suspended ? 'Mirror · Snowflake account suspended' : 'Local mirror · Cortex mocked'}
-          </span>
+          <LanguageSwitch />
         </header>
         <section className="view">
-          <View health={health} />
+          <View />
         </section>
       </div>
     </div>
@@ -102,7 +95,7 @@ function Nav({ href, id, view, label, live }) {
     <a href={href} className={view === id ? 'active' : ''}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={ICONS[id]} /></svg>
       {label}
-      {live ? <span className="chip pos" style={{ marginLeft: 'auto' }}>Live</span> : null}
+      {live ? <span className="chip pos" style={{ marginLeft: 'auto' }}>{live}</span> : null}
     </a>
   )
 }

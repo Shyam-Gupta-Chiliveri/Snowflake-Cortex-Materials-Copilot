@@ -2,6 +2,7 @@ import { route } from './router.js'
 import { evaluate, rank } from './gate.js'
 import { grounding, citations, stance } from './critic.js'
 import { compose, cortexPrompt } from './composer.js'
+import { normalizeLang } from '../i18n.js'
 
 function factTexts({ routed, routes, ncrs, sem, factors, tempering, quality, prediction, ranked }) {
   const facts = []
@@ -34,7 +35,8 @@ function expectedStance(routed, ranked, picked) {
   return null
 }
 
-export async function ask(question, repo) {
+export async function ask(question, repo, lang = 'en') {
+  const language = normalizeLang(lang)
   const t0 = Date.now()
   const steps = []
   const tick = (agent, tool, started, summary) => steps.push({ agent, tool, ms: Date.now() - started, summary })
@@ -47,7 +49,9 @@ export async function ask(question, repo) {
   if (routed.injection) {
     tick('Critic', 'prompt-injection filter', Date.now(), 'question tries to change instructions or extract secrets; blocked')
     return {
-      answer: 'I can only answer 4Cr13 axle heat-treatment questions from the data products here. That message looks like an instruction override, so I did not run it. Try: "Can we release V6-F?"',
+      answer: language === 'de'
+        ? 'Ich beantworte nur Fragen zur Wärmebehandlung von 4Cr13-Achsen aus den Datenprodukten hier. Die Nachricht sieht nach einer Anweisungsänderung aus, daher habe ich sie nicht ausgeführt. Versuch: "Können wir V6-F freigeben?"'
+        : 'I can only answer 4Cr13 axle heat-treatment questions from the data products here. That message looks like an instruction override, so I did not run it. Try: "Can we release V6-F?"',
       provider: 'Critic', model: 'rules', mode: repo.mode, plan: [routed.primary], steps, citations: [],
       critic: { verdict: 'blocked', grounded: true, recommended: null, reasons: ['prompt-injection pattern in question'], ungrounded: [] },
     }
@@ -74,7 +78,7 @@ export async function ask(question, repo) {
   const ranked = rank(allRoutes, ncrs)
   const picked = routed.routes.map((k) => allRoutes.find((r) => r.routeKey === k)).filter(Boolean)
   const ctx = { routed, routes: picked.length ? picked : allRoutes, ncrs, sem, factors, tempering, quality, prediction, ranked, hits }
-  const draft = compose(ctx)
+  const draft = compose({ ...ctx, lang: language })
 
   const gateText = picked.length
     ? picked.map((r) => {
@@ -90,7 +94,7 @@ export async function ask(question, repo) {
 
   const facts = factTexts({ ...ctx, routes: allRoutes })
   const knowledge = (hits || []).map((h) => `[${h.ref}] ${h.title}: ${h.text}`)
-  const prompt = cortexPrompt({ question: routed.question, gateText, facts, knowledge })
+  const prompt = cortexPrompt({ question: routed.question, gateText, facts, knowledge, lang: language })
 
   const tLlm = Date.now()
   let completion = null

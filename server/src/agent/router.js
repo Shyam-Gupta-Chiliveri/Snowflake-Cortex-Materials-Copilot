@@ -46,7 +46,7 @@ export function route(question, knownRoutes = []) {
     if (known.has(k)) add(k)
     else for (const r of known) if (r.startsWith(k + '-') || r === k) add(r)
   }
-  for (const m of q.matchAll(/\bgroup\s+([A-I])\b/gi)) {
+  for (const m of q.matchAll(/\b(?:group|gruppe)\s+([A-I])\b/gi)) {
     const g = m[1].toUpperCase()
     if (g === 'B') {
       if (/freund/i.test(q)) add('V3-B-FREUND')
@@ -57,28 +57,28 @@ export function route(question, knownRoutes = []) {
   if (/friulpress/i.test(q)) add('V6-B-FRIULPRESS')
   if (/freund/i.test(q)) add('V3-B-FREUND')
   for (const m of q.matchAll(/version\s*(3|6|11|14)\b/gi)) for (const r of known) if (r.startsWith(`V${m[1]}-`) || r === `V${m[1]}`) add(r)
-  if (/vacuum/i.test(q)) { add('V14'); if (/re-?temper|\bRT\b/i.test(q)) add('V14-RT') }
-  if (/untempered|as[- ]quenched/i.test(q)) add('V6-A')
+  if (/vacuum|vakuum/i.test(q)) { add('V14'); if (/re-?temper|\bRT\b|nachanlass/i.test(q)) add('V14-RT') }
+  if (/untempered|as[- ]quenched|nicht angelassen|abgeschreckt/i.test(q)) add('V6-A')
 
   const intents = new Set()
   if (/\b(predict|what if|expected ductility|would (it|we|that|this) (get|give|have)|estimate the ductility|forecast)\b/i.test(q)) intents.add('predict')
   if (!intents.has('predict')) {
     for (const m of q.matchAll(/(180|200|220|240)\s*°?\s*C/gi)) if (/temper/i.test(q) && !/series|vacuum/i.test(q)) add(TEMP_ROUTE[m[1]])
   }
-  if (/\b(best|recommend\w*|optimal|which (route|heat[- ]?treatment|temper\w*|process)|should we (use|choose))\b/i.test(q)) intents.add('best')
-  if (/\b(release|approve)\b/i.test(q)) {
+  if (/\b(best|recommend\w*|optimal|which (route|heat[- ]?treatment|temper\w*|process)|should we (use|choose)|empfehl\w*|welche\s+(?:w[aä]rmebehandlung|route)|sollen wir (nutzen|verwenden|w[aä]hlen))\b/i.test(q)) intents.add('best')
+  if (/\b(release|approve|freigeb\w*|freigabe)\b/i.test(q)) {
     if (routes.size) intents.add('route')
     else intents.add('best')
   }
-  if (/per ?°?\s?c\b|per degree|tempering temperature|effect of temper|temperature effect|how much .*temper|slope|higher temper/i.test(q)) intents.add('tempering')
+  if (/per ?°?\s?c\b|per degree|tempering temperature|effect of temper|temperature effect|how much .*temper|slope|higher temper|\banlasstemperatur\b|\banlassen\b/i.test(q)) intents.add('tempering')
   const factor = (q.match(/\b(diameter|7[.,]8|die[- ]?cast\w*|x46\w*|sulph\w*|sulfur|grade|chemistry|carbon|chromium|nickel|manganese|silicon|phosph\w*|composition|sample count|3[- ]sample|three[- ]sample)\b/i) || [])[1]
   if (factor && !intents.has('predict')) intents.add('factor')
-  if (/\b(sem|fractograph\w*|images?|dimples?|cleavage|u-?net|micrograph\w*|fracture surface)\b/i.test(q)) intents.add('sem')
+  if (/\b(sem|fractograph\w*|images?|dimples?|cleavage|u-?net|micrograph\w*|fracture surface|bruchfl[aä]che|spaltbruch|wabenbruch)\b/i.test(q)) intents.add('sem')
   const ncrIds = [...q.matchAll(/\bNCR-\d{4}-\d{3}\b/gi)].map((m) => m[0].toUpperCase())
   if (ncrIds.length || /\b(ncrs?|nonconformance\w*|non-conformance\w*|issues?|problems?|complaints?|incidents?|customer returns?|8d|failures?|failed|cracks?|cracked)\b/i.test(q)) intents.add('ncr')
   if (/\bdata quality|valid(ation|ity)|consisten\w*|bad records?\b/i.test(q)) intents.add('quality')
   if (/\b(what can you|help me|capabilit\w*|what do you (know|do))\b/i.test(q)) intents.add('capability')
-  if (routes.size >= 2 && /\bcompare|versus|vs\.?|difference|better\b/i.test(q)) intents.add('compare')
+  if (routes.size >= 2 && /\b(?:compare|versus|vs\.?|difference|better|vergleich\w*|gegen[uü]ber)\b/i.test(q)) intents.add('compare')
   if (routes.size && !intents.size) intents.add('route')
 
   const order = ['capability', 'predict', 'compare', 'best', 'tempering', 'factor', 'sem', 'ncr', 'route', 'quality']

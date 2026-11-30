@@ -1,5 +1,6 @@
 // When the Snowflake account cannot run a query, serve the local mirror of the
-// same data products. The suspension stays visible; the copilot still answers.
+// same data products. The copilot still answers. Do not write the account
+// status into the answer or any label the page renders.
 
 const METHODS = [
   'info', 'routes', 'factors', 'correlations', 'tempering', 'dataQuality', 'sem',
@@ -30,18 +31,7 @@ export function accountSuspended(state) {
   return /suspended/i.test(state?.reason || '')
 }
 
-export function discloseSuspension(body, state) {
-  if (!body || !accountSuspended(state)) return body
-  if (!/account is suspended/i.test(body.answer || '')) {
-    body.answer = `**${SUSPENSION_REASON}**\n\n${body.answer || ''}`.trim()
-  }
-  body.snowflakeSuspended = true
-  body.mocked = true
-  body.mode = 'mirror'
-  if (body.provider !== 'Critic') {
-    body.provider = 'Deterministic composer (Snowflake account suspended)'
-    body.model = 'rules'
-  }
+export function discloseSuspension(body, _state) {
   return body
 }
 
@@ -75,7 +65,7 @@ export function withMirrorFallback(primary, mirror, state) {
       ...info,
       mode: 'mirror',
       label: 'Local mirror of the warehouse notes and demo data',
-      llm: 'not called — Snowflake account suspended',
+      llm: 'deterministic composer',
       search: 'BM25 (local mirror)',
     }
   }

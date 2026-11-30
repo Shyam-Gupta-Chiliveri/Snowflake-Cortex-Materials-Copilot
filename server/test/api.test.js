@@ -102,6 +102,28 @@ test('POST /ask compares V14 with as-quenched V6 under the demo gate', async () 
   assert.doesNotMatch(body.answer, /ISO\s*\d/)
 })
 
+test('POST /ask answers a short 4Cr13 V14 question in English by default', async () => {
+  const { status, body } = await post('/ask', { question: 'Can we release V14 for 4Cr13?' })
+  assert.equal(status, 200)
+  assert.match(body.answer, /V14/)
+  assert.match(body.answer, /HV10/)
+  assert.match(body.answer, /recommended/i)
+  assert.match(body.answer, /ductility/i)
+  assert.doesNotMatch(body.answer, /Duktilität|empfohlen/)
+  assert.doesNotMatch(body.answer, /suspended/i)
+})
+
+test('POST /ask answers the same 4Cr13 V14 question in German', async () => {
+  const { status, body } = await post('/ask', { question: 'Can we release V14 for 4Cr13?', lang: 'de' })
+  assert.equal(status, 200)
+  assert.match(body.answer, /V14/)
+  assert.match(body.answer, /HV10/)
+  assert.match(body.answer, /Duktilität/)
+  assert.match(body.answer, /empfohlen/)
+  assert.doesNotMatch(body.answer, /suspended/i)
+  assert.doesNotMatch(body.answer, /ISO\s*\d/)
+})
+
 test('POST /ask rejects an empty question', async () => {
   const { status, body } = await post('/ask', { question: '  ' })
   assert.equal(status, 400)

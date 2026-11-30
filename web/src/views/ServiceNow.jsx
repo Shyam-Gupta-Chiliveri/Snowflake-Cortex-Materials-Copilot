@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { get, post } from '../lib.js'
+import { statusLabel, useI18n } from '../i18n.jsx'
+
+const STUB_MESSAGE = 'ServiceNow is not configured. This is the incident that would be opened.'
 
 export default function ServiceNow() {
+  const { t } = useI18n()
   const [an, setAn] = useState(null)
   const [ncrId, setNcrId] = useState('NCR-2026-012')
   const [preview, setPreview] = useState(null)
@@ -30,40 +34,40 @@ export default function ServiceNow() {
 
   if (err && !an) return <div className="card err">{err}</div>
   const ncrs = an ? [...an.openNcrs, ...an.closedNcrs] : []
+  const message = result
+    ? (result.created ? t.incidentOpened : (result.message === STUB_MESSAGE || result.stub ? t.snStub : (result.message || result.warning || result.error || '')))
+    : ''
 
   return (
     <>
       <div className="hero">
-        <div className="eyebrow">ITSM stub</div>
-        <h2>Preview the ServiceNow incident for an NCR</h2>
-        <p>
-          NCRs that block delivery, or that need a change in the test system, are raised as incidents with the NCR number in the short description (PR-8D §4).
-          This screen shows the payload. Nothing is posted unless SERVICENOW_INSTANCE, SERVICENOW_USER and SERVICENOW_PASSWORD are set.
-        </p>
+        <div className="eyebrow">{t.snEyebrow}</div>
+        <h2>{t.snTitle}</h2>
+        <p>{t.snBody}</p>
       </div>
       <div className="grid g2" style={{ marginTop: 16 }}>
         <div className="card">
-          <div className="hd">Choose an NCR</div>
+          <div className="hd">{t.chooseNcr}</div>
           <div className="bd">
-            <label className="muted">NCR
+            <label className="muted">{t.thNcr}
               <select value={ncrId} onChange={(e) => setNcrId(e.target.value)} style={{ display: 'block', width: '100%', marginTop: 6, background: 'var(--surface2)', color: 'var(--text)', border: '1px solid var(--line2)', borderRadius: 9, padding: '8px 10px' }}>
-                {ncrs.map((n) => <option key={n.ncrId} value={n.ncrId}>{n.ncrId} · {n.routeKey} · {n.status}</option>)}
+                {ncrs.map((n) => <option key={n.ncrId} value={n.ncrId}>{n.ncrId} · {n.routeKey} · {statusLabel(n.status, t)}</option>)}
               </select>
             </label>
             <p className="muted" style={{ marginTop: 12 }}>{preview?.ncr?.description}</p>
             <button className="btn" type="button" disabled={busy || !preview} onClick={create}>
-              {busy ? 'Sending…' : 'Create incident (stub)'}
+              {busy ? t.sending : t.createStub}
             </button>
           </div>
         </div>
         <div className="card">
-          <div className="hd">Payload that would be POSTed to /api/now/table/incident</div>
-          {preview ? <pre>{JSON.stringify(preview.payload, null, 2)}</pre> : <p className="muted bd">Select an NCR.</p>}
+          <div className="hd">{t.payloadTitle}</div>
+          {preview ? <pre>{JSON.stringify(preview.payload, null, 2)}</pre> : <p className="muted bd">{t.selectNcr}</p>}
           {result ? (
             <div className="bd">
-              <span className={`chip ${result.created ? 'pos' : 'crit'}`}>{result.created ? 'Created' : 'Stub — not sent'}</span>
+              <span className={`chip ${result.created ? 'pos' : 'crit'}`}>{result.created ? t.created : t.stubNotSent}</span>
               {result.payload?.number ? <span className="chip ghost">{result.payload.number}</span> : null}
-              <p className="muted">{result.message || result.warning || result.error || (result.created ? 'Incident opened.' : '')}</p>
+              <p className="muted">{message}</p>
             </div>
           ) : null}
         </div>

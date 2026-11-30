@@ -39,7 +39,7 @@ export function citations(answer, knownRefs) {
   return { cited: cited.length, unknown: [...new Set(unknown)] }
 }
 
-const NEGATIVE = /\b(not|no|cannot|can't|do not|don't|isn't|fails?|failing|below|blocked|hold)\b/i
+const NEGATIVE = /\b(not|no|cannot|can't|do not|don't|isn't|fails?|failing|below|blocked|hold|nicht|kein(?:e|en)?|gesperrt|blockiert)\b/i
 
 // expected: { recommended: boolean } for a single route, or { topRoute: 'V14' } for a ranking.
 export function stance(answer, expected) {
@@ -50,6 +50,6 @@ export function stance(answer, expected) {
     return { ok, reason: ok ? null : `first sentence does not name the top route ${expected.topRoute}` }
   }
   const negative = NEGATIVE.test(head)
-  const ok = expected.recommended ? !/\bnot recommended|fails?\b/i.test(head) : negative
+  const ok = expected.recommended ? !/\b(not recommended|nicht empfohlen|fails?)\b/i.test(head) : negative
   return { ok, reason: ok ? null : `first sentence contradicts the rule decision (${expected.recommended ? 'recommended' : 'not recommended'})` }
 }

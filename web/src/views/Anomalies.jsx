@@ -1,40 +1,42 @@
 import React, { useEffect, useState } from 'react'
 import { get, num } from '../lib.js'
+import { statusLabel, translateReason, useI18n } from '../i18n.jsx'
 
 export default function Anomalies() {
+  const { t, lang } = useI18n()
   const [data, setData] = useState(null)
   const [err, setErr] = useState(null)
   useEffect(() => { get('/anomalies').then(setData).catch((e) => setErr(e.message)) }, [])
   if (err) return <div className="card err">{err}</div>
-  if (!data) return <p className="muted">Loading NCRs…</p>
+  if (!data) return <p className="muted">{t.loadingNcr}</p>
   return (
     <>
       <div className="grid g3">
         <div className={`card kpi ${data.openNcrs.length ? 'warn' : ''}`}>
-          <div className="l">Open NCRs</div>
+          <div className="l">{t.openNcrs}</div>
           <div className="v">{data.openNcrs.length}</div>
-          <div className="h">8D if the defect reached a customer</div>
+          <div className="h">{t.openHint}</div>
         </div>
         <div className="card kpi bad">
-          <div className="l">Routes failing the gate</div>
+          <div className="l">{t.failingGate}</div>
           <div className="v">{data.failingRoutes.length}</div>
-          <div className="h">below 30 % ductility, 600 HV10, or 5 % low-duct share</div>
+          <div className="h">{t.failingHint}</div>
         </div>
         <div className="card kpi">
-          <div className="l">Cleavage-dominated SEM</div>
+          <div className="l">{t.cleavageSem}</div>
           <div className="v">{data.cleavage.length}</div>
-          <div className="h">routes with mean dimple area under 50 %</div>
+          <div className="h">{t.cleavageHint}</div>
         </div>
       </div>
 
       <div className="card" style={{ marginTop: 16 }}>
-        <div className="hd">Open nonconformances</div>
+        <div className="hd">{t.openTitle}</div>
         <table>
-          <thead><tr><th>NCR</th><th>Route</th><th>Part</th><th>Opened</th><th>Category</th><th>Summary</th></tr></thead>
+          <thead><tr><th>{t.thNcr}</th><th>{t.thRoute}</th><th>{t.thPart}</th><th>{t.thOpened}</th><th>{t.thCategory}</th><th>{t.thSummary}</th></tr></thead>
           <tbody>
             {data.openNcrs.map((n) => (
               <tr key={n.ncrId}>
-                <td><b>{n.ncrId}</b><div className="muted">{n.severity || n.status}</div></td>
+                <td><b>{n.ncrId}</b><div className="muted">{n.severity || statusLabel(n.status, t)}</div></td>
                 <td>{n.routeKey}</td>
                 <td>{n.part}</td>
                 <td className="num">{n.openedOn}</td>
@@ -47,9 +49,9 @@ export default function Anomalies() {
       </div>
 
       <div className="card" style={{ marginTop: 16 }}>
-        <div className="hd">Blocked routes</div>
+        <div className="hd">{t.blockedRoutes}</div>
         <table>
-          <thead><tr><th>Route</th><th>Ductility %</th><th>HV10</th><th>Low %</th><th>Reasons</th></tr></thead>
+          <thead><tr><th>{t.thRoute}</th><th>{t.thDuct}</th><th>HV10</th><th>{t.thLow}</th><th>{t.thReasons}</th></tr></thead>
           <tbody>
             {data.failingRoutes.map((r) => (
               <tr key={r.routeKey}>
@@ -57,7 +59,7 @@ export default function Anomalies() {
                 <td className="num">{num(r.ductMean)}</td>
                 <td className="num">{num(r.hv10Mean)}</td>
                 <td className="num">{num(r.lowDuctSharePct)}</td>
-                <td>{r.reasons.join('; ')}</td>
+                <td>{r.reasons.map((reason) => translateReason(reason, lang)).join('; ')}</td>
               </tr>
             ))}
           </tbody>
@@ -65,15 +67,15 @@ export default function Anomalies() {
       </div>
 
       <div className="card" style={{ marginTop: 16 }}>
-        <div className="hd">Closed NCRs <span className="muted">illustrative 8D record</span></div>
+        <div className="hd">{t.closedTitle} <span className="muted">{t.closedHint}</span></div>
         <table>
-          <thead><tr><th>NCR</th><th>Route</th><th>Status</th><th>Category</th><th>Description</th></tr></thead>
+          <thead><tr><th>{t.thNcr}</th><th>{t.thRoute}</th><th>{t.thStatus}</th><th>{t.thCategory}</th><th>{t.thDescription}</th></tr></thead>
           <tbody>
             {data.closedNcrs.map((n) => (
               <tr key={n.ncrId}>
                 <td><b>{n.ncrId}</b></td>
                 <td>{n.routeKey}</td>
-                <td><span className="chip ghost">{n.status}</span></td>
+                <td><span className="chip ghost">{statusLabel(n.status, t)}</span></td>
                 <td>{n.category}</td>
                 <td>{n.description}</td>
               </tr>
@@ -81,7 +83,7 @@ export default function Anomalies() {
           </tbody>
         </table>
       </div>
-      <p className="footer">NCR texts were written for this demo so Cortex CLASSIFY_TEXT / SUMMARIZE and 8D have something to read. They are not plant records.</p>
+      <p className="footer">{t.ncrFoot}</p>
     </>
   )
 }

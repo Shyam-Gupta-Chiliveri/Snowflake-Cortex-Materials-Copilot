@@ -1,24 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { get, post, esc, md } from '../lib.js'
-
-const SUGGESTIONS = [
-  'Can we release V6-F?',
-  'Which heat-treatment route should we use?',
-  'Compare V14 and V6-F',
-  'Why is V6-A brittle?',
-  'What does SEM show for Group F?',
-  'Effect of tempering temperature',
-  'Tell me about NCR-2026-012',
-  'Open 8D for the vacuum re-temper',
-]
+import { get, post, esc, md, fmt } from '../lib.js'
+import { useI18n } from '../i18n.jsx'
 
 function Answer({ d }) {
+  const { t } = useI18n()
   const c = d.critic || {}
-  const verdict = c.verdict === 'pass' ? <span className="chip pos">Critic: grounded</span>
-    : c.verdict === 'revised' ? <span className="chip crit">Critic: LLM answer replaced</span>
-      : <span className="chip neg">Critic: blocked</span>
-  const rec = c.recommended === true ? <span className="chip pos">Recommended</span>
-    : c.recommended === false ? <span className="chip neg">Not recommended</span> : null
+  const verdict = c.verdict === 'pass' ? <span className="chip pos">{t.criticGrounded}</span>
+    : c.verdict === 'revised' ? <span className="chip crit">{t.criticReplaced}</span>
+      : <span className="chip neg">{t.criticBlocked}</span>
+  const rec = c.recommended === true ? <span className="chip pos">{t.recommended}</span>
+    : c.recommended === false ? <span className="chip neg">{t.notRecommended}</span> : null
   const total = (d.steps || []).reduce((a, s) => a + (s.ms || 0), 0)
   return (
     <>
@@ -26,10 +17,9 @@ function Answer({ d }) {
       <div className="meta">
         {rec}{verdict}
         <span className="chip ghost">{esc(d.provider)}{d.model ? ` · ${d.model}` : ''}</span>
-        {d.snowflakeSuspended ? <span className="chip crit">Snowflake account suspended</span> : d.mocked ? <span className="chip crit">Cortex mocked</span> : null}
       </div>
       <details>
-        <summary>How I got this: {(d.steps || []).length} steps, {total} ms</summary>
+        <summary>{t.howGot((d.steps || []).length, total)}</summary>
         <ul className="steps">
           {(d.steps || []).map((s, i) => (
             <li key={i}>
@@ -41,7 +31,7 @@ function Answer({ d }) {
       </details>
       {d.citations?.length ? (
         <details>
-          <summary>Sources ({d.citations.length})</summary>
+          <summary>{t.sources(d.citations.length)}</summary>
           <ul className="cites">
             {d.citations.map((x) => <li key={x.ref}><b>{x.ref}</b> {x.title} <i>({x.kind})</i></li>)}
           </ul>
@@ -52,17 +42,14 @@ function Answer({ d }) {
 }
 
 export default function Chat() {
-  const [health, setHealth] = useState(null)
+  const { t, lang } = useI18n()
   const [kpis, setKpis] = useState(null)
   const [messages, setMessages] = useState([])
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
   const bottom = useRef(null)
 
-  useEffect(() => {
-    get('/health').then(setHealth).catch(() => {})
-    get('/kpis').then(setKpis).catch(() => {})
-  }, [])
+  useEffect(() => { get('/kpis').then(setKpis).catch(() => {}) }, [])
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, busy])
 
   async function ask(question) {
@@ -72,7 +59,7 @@ export default function Chat() {
     setBusy(true)
     setMessages((m) => [...m, { role: 'user', text }])
     try {
-      const d = await post('/ask', { question: text })
+      const d = await post('/ask', { question: text, lang })
       setMessages((m) => [...m, { role: 'bot', d }])
     } catch (e) {
       setMessages((m) => [...m, { role: 'bot', error: e.message }])
@@ -84,45 +71,45 @@ export default function Chat() {
     <div className="grid g-copilot">
       <div className="joule">
         <div className="jhead">
-          <div className="t"><span className="spark">✦</span> Cortex materials copilot</div>
-          <div className="d">4Cr13 / X46CrS13 · HV10 · SEM · 8D · {health?.mode === 'snowflake' ? 'Snowflake' : (/suspended/i.test(health?.reason || '') ? 'warehouse mirror · Snowflake suspended' : 'local mirror')}</div>
+          <div className="t"><span className="spark">✦</span> {t.copilot}</div>
+          <div className="d">{t.productLine}</div>
         </div>
         <div className="msgs">
           {messages.length === 0 && !busy ? (
-            <div className="msg bot"><p>Ask about a route, a tempering temperature, SEM, or an NCR. Decisions come from the gate; I only explain them.</p></div>
+            <div className="msg bot"><p>{t.empty}</p></div>
           ) : null}
           {messages.map((m, i) => m.role === 'user'
             ? <div className="msg user" key={i}>{m.text}</div>
-            : <div className="msg bot" key={i}>{m.error ? <p>Sorry: {m.error}</p> : <Answer d={m.d} />}</div>)}
-          {busy ? <div className="msg bot"><span className="typing">Routing, retrieving, gating</span></div> : null}
+            : <div className="msg bot" key={i}>{m.error ? <p>{t.sorry}: {m.error}</p> : <Answer d={m.d} />}</div>)}
+          {busy ? <div className="msg bot"><span className="typing">{t.routing}</span></div> : null}
           <div ref={bottom} />
         </div>
         <div className="suggest">
-          {SUGGESTIONS.slice(0, 4).map((s) => (
+          {t.suggestions.slice(0, 4).map((s) => (
             <button key={s} type="button" onClick={() => ask(s)}>{s}</button>
           ))}
         </div>
         <form className="ask" onSubmit={(e) => { e.preventDefault(); ask() }}>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about V14, V6-F, SEM, NCR-2026-012…" maxLength={2000} />
-          <button className="btn" type="submit" disabled={busy}>Ask</button>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.placeholder} maxLength={2000} aria-label={t.placeholder} />
+          <button className="btn" type="submit" disabled={busy}>{t.ask}</button>
         </form>
       </div>
 
       <div className="stack">
         <div className="card">
-          <div className="hd">What the copilot can see</div>
+          <div className="hd">{t.whatSees}</div>
           <ul className="list">
-            <li>{kpis ? `${kpis.tests.toLocaleString()} axle tests across ${kpis.routeCount} heat-treatment routes.` : 'Route quality, SEM and NCRs from the local mirror or Snowflake MART.'}</li>
-            <li>Release gate from WI-HT-4CR13 §5: 30 % ductility, 600 HV10, &lt;5 % of tests below 23 %.</li>
-            <li>SEM U-Net ductile vs cleavage area, linked to routes by file name.</li>
-            <li>8D NCRs. Open ones can be previewed as a ServiceNow incident.</li>
-            <li>{/suspended/i.test(health?.reason || '') ? 'The Snowflake account is suspended, so Cortex cannot be called. Answers use the warehouse mirror.' : health?.cortex === 'mocked' ? 'Cortex is mocked locally.' : `Cortex model ${health?.cortex || '…'}.`} The critic still checks every number.</li>
+            <li>{kpis ? t.seeTests(fmt(kpis.tests), kpis.routeCount) : t.seeDefault}</li>
+            <li>{t.seeGate}</li>
+            <li>{t.seeSem}</li>
+            <li>{t.seeNcr}</li>
+            <li>{t.seeCritic}</li>
           </ul>
         </div>
         <div className="card">
-          <div className="hd">Try these</div>
+          <div className="hd">{t.tryThese}</div>
           <div className="bd" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {SUGGESTIONS.map((s) => (
+            {t.suggestions.map((s) => (
               <button key={s} className="btn ghost" type="button" onClick={() => ask(s)}>{s}</button>
             ))}
           </div>

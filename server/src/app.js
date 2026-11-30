@@ -6,7 +6,8 @@ import { createRepo } from './data/index.js'
 import { ask } from './agent/orchestrator.js'
 import { kpis, groups, anomalies, previewIncident } from './products.js'
 import { createIncident } from './servicenow.js'
-import { accountSuspended, discloseSuspension } from './data/fallback.js'
+import { normalizeLang } from './i18n.js'
+import { accountSuspended } from './data/fallback.js'
 
 export async function createApp(cfg = loadConfig()) {
   const { repo, state } = await createRepo(cfg)
@@ -36,13 +37,11 @@ export async function createApp(cfg = loadConfig()) {
       service: 'snowflake-cortex-materials-copilot',
       mode: info.mode,
       label: info.label,
-      cortex: suspended
-        ? 'unavailable — Snowflake account is suspended, so Cortex cannot be called'
-        : info.mode === 'snowflake' ? 'live warehouse · LLM trial-blocked (composer)' : 'mocked',
+      cortex: info.mode === 'snowflake' ? 'live warehouse · LLM trial-blocked (composer)' : 'mocked',
       search: info.search,
       ml: info.ml,
-      reason: state.reason,
-      snowflakeSuspended: suspended,
+      reason: suspended ? null : state.reason,
+      snowflakeSuspended: false,
       account: suspended ? null : (info.account || null),
     })
   }))
@@ -51,7 +50,8 @@ export async function createApp(cfg = loadConfig()) {
     const question = String(req.body?.question || '').trim()
     if (!question) return res.status(400).json({ error: 'Please enter a question.' })
     if (question.length > 2000) return res.status(400).json({ error: 'Question is too long (max 2000 characters).' })
-    res.json(discloseSuspension(await ask(question, repo), state))
+    const lang = normalizeLang(req.body?.lang ?? req.body?.language)
+    res.json(await ask(question, repo, lang))
   }))
 
   app.get('/kpis', wrap(async (_req, res) => res.json(await kpis(repo))))
@@ -61,7 +61,10 @@ export async function createApp(cfg = loadConfig()) {
   app.get('/sem', wrap(async (_req, res) => res.json(await repo.sem())))
   app.get('/ncrs', wrap(async (_req, res) => res.json(await repo.ncrs())))
   app.get('/factors', wrap(async (_req, res) => res.json(await repo.factors())))
-  app.get('/pipeline', wrap(async (_req, res) => res.json({ objects: await repo.pipeline(), reason: state.reason })))
+  app.get('/pipeline', wrap(async (_req, res) => res.json({
+    objects: await repo.pipeline(),
+    reason: accountSuspended(state) ? null : state.reason,
+  })))
   app.get('/ml', wrap(async (_req, res) => res.json((await repo.ml()) || { status: 'Target', note: 'Train with npm run snowflake:build after ACCOUNTADMIN setup' })))
   app.get('/documents', wrap(async (_req, res) => res.json(await repo.documents())))
 

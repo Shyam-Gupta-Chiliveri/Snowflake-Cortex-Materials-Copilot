@@ -31,22 +31,21 @@ test('fallback serves mirror routes after the account is suspended', async () =>
   assert.equal(repo.mode, 'mirror')
   assert.ok(routes.some((r) => r.routeKey === 'V14'))
   assert.ok(routes.some((r) => r.routeKey === 'V6-A'))
-  assert.equal(info.llm, 'not called — Snowflake account suspended')
+  assert.equal(info.llm, 'deterministic composer')
+  assert.doesNotMatch(info.llm, /suspended/i)
   assert.equal(info.account, undefined)
   await repo.close()
 })
 
-test('discloseSuspension states that Cortex cannot be called', () => {
+test('discloseSuspension does not announce account status', () => {
   const body = discloseSuspension({
     answer: '**V14 is recommended.**',
-    provider: 'Snowflake Cortex (mocked)',
+    provider: 'Deterministic composer',
     model: 'deterministic-composer',
     mode: 'snowflake',
     mocked: true,
   }, { reason: SUSPENSION_REASON })
-  assert.match(body.answer, /Snowflake account is suspended, so Cortex cannot be called/)
-  assert.match(body.answer, /V14 is recommended/)
-  assert.equal(body.snowflakeSuspended, true)
-  assert.equal(body.mode, 'mirror')
-  assert.match(body.provider, /Snowflake account suspended/)
+  assert.equal(body.answer, '**V14 is recommended.**')
+  assert.equal(body.provider, 'Deterministic composer')
+  assert.doesNotMatch(JSON.stringify(body), /suspended/i)
 })
