@@ -48,7 +48,7 @@ export async function ask(question, repo) {
     tick('Critic', 'prompt-injection filter', Date.now(), 'question tries to change instructions or extract secrets; blocked')
     return {
       answer: 'I can only answer 4Cr13 axle heat-treatment questions from the data products here. That message looks like an instruction override, so I did not run it. Try: "Can we release V6-F?"',
-      provider: 'Critic', model: 'rules', mode: info.mode, plan: [routed.primary], steps, citations: [],
+      provider: 'Critic', model: 'rules', mode: repo.mode, plan: [routed.primary], steps, citations: [],
       critic: { verdict: 'blocked', grounded: true, recommended: null, reasons: ['prompt-injection pattern in question'], ungrounded: [] },
     }
   }
@@ -68,7 +68,8 @@ export async function ask(question, repo) {
     needPredict && routed.process ? repo.predict(routed.process) : null,
     repo.search(routed.question, 5),
   ])
-  tick('Retriever', info.search || 'search', tLoad, `${(hits || []).length} passage(s): ${(hits || []).map((h) => h.ref).join(', ') || 'none'}`)
+  const searchTool = repo.mode === 'snowflake' ? (info.search || 'search') : 'BM25 (local mirror)'
+  tick('Retriever', searchTool, tLoad, `${(hits || []).length} passage(s): ${(hits || []).map((h) => h.ref).join(', ') || 'none'}`)
 
   const ranked = rank(allRoutes, ncrs)
   const picked = routed.routes.map((k) => allRoutes.find((r) => r.routeKey === k)).filter(Boolean)
@@ -100,7 +101,7 @@ export async function ask(question, repo) {
     tick('Synthesizer', 'Snowflake Cortex COMPLETE', tLlm, `Cortex error: ${String(e.message).slice(0, 160)}`)
   }
   if (!completion || !completion.text) {
-    mocked = info.mode !== 'snowflake'
+    mocked = repo.mode !== 'snowflake'
     completion = { text: draft, model: 'deterministic-composer', provider: mocked ? 'Snowflake Cortex (mocked)' : 'Deterministic composer' }
     tick('Synthesizer', completion.provider, tLlm, mocked
       ? 'Snowflake disconnected; Cortex mocked with the deterministic composer'
@@ -139,7 +140,7 @@ export async function ask(question, repo) {
 
   const g = picked[0] && ranked.find((x) => x.route.routeKey === picked[0].routeKey)?.gate
   return {
-    answer, provider, model, mode: info.mode, mocked,
+    answer, provider, model, mode: repo.mode, mocked,
     plan: [routed.primary, ...routed.intents.filter((i) => i !== routed.primary)],
     steps, citations: used,
     critic: {

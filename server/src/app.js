@@ -24,6 +24,11 @@ export async function createApp(cfg = loadConfig()) {
   const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)
 
   app.get('/health', wrap(async (_req, res) => {
+    // Account metadata can succeed after a billing suspension. A data-product
+    // read is what actually fails, so probe that before reporting status.
+    if (repo.mode === 'snowflake') {
+      try { await repo.routes() } catch { /* keep the page up; reason is set when the account is suspended */ }
+    }
     const info = await repo.info()
     const suspended = accountSuspended(state)
     res.json({
