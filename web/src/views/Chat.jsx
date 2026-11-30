@@ -26,7 +26,7 @@ function Answer({ d }) {
       <div className="meta">
         {rec}{verdict}
         <span className="chip ghost">{esc(d.provider)}{d.model ? ` · ${d.model}` : ''}</span>
-        {d.mocked ? <span className="chip crit">Cortex mocked</span> : null}
+        {d.snowflakeSuspended ? <span className="chip crit">Snowflake account suspended</span> : d.mocked ? <span className="chip crit">Cortex mocked</span> : null}
       </div>
       <details>
         <summary>How I got this: {(d.steps || []).length} steps, {total} ms</summary>
@@ -85,7 +85,7 @@ export default function Chat() {
       <div className="joule">
         <div className="jhead">
           <div className="t"><span className="spark">✦</span> Cortex materials copilot</div>
-          <div className="d">4Cr13 / X46CrS13 · HV10 · SEM · 8D · {health?.mode === 'snowflake' ? 'Snowflake' : 'local mirror'}</div>
+          <div className="d">4Cr13 / X46CrS13 · HV10 · SEM · 8D · {health?.mode === 'snowflake' ? 'Snowflake' : (/suspended/i.test(health?.reason || '') ? 'warehouse mirror · Snowflake suspended' : 'local mirror')}</div>
         </div>
         <div className="msgs">
           {messages.length === 0 && !busy ? (
@@ -116,7 +116,7 @@ export default function Chat() {
             <li>Release gate from WI-HT-4CR13 §5: 30 % ductility, 600 HV10, &lt;5 % of tests below 23 %.</li>
             <li>SEM U-Net ductile vs cleavage area, linked to routes by file name.</li>
             <li>8D NCRs. Open ones can be previewed as a ServiceNow incident.</li>
-            <li>Cortex {health?.cortex === 'mocked' ? 'is mocked locally' : `model ${health?.cortex || '…'}`}; the critic still checks every number.</li>
+            <li>{/suspended/i.test(health?.reason || '') ? 'The Snowflake account is suspended, so Cortex cannot be called. Answers use the warehouse mirror.' : health?.cortex === 'mocked' ? 'Cortex is mocked locally.' : `Cortex model ${health?.cortex || '…'}.`} The critic still checks every number.</li>
           </ul>
         </div>
         <div className="card">

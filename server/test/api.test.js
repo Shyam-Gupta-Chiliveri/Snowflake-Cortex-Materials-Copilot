@@ -86,6 +86,22 @@ test('POST /ask recommends V14 as the series route', async () => {
   assert.match(body.answer, /V14/)
 })
 
+test('POST /ask compares V14 with as-quenched V6 under the demo gate', async () => {
+  const { status, body } = await post('/ask', {
+    question: 'Compare 4Cr13 heat-treatment routes V14 and V6 against WI-HT-4CR13. V14 is vacuum hardening at 230 C. V6 is as-quenched.',
+  })
+  assert.equal(status, 200)
+  assert.match(body.answer, /V14/)
+  assert.match(body.answer, /39\.3/)
+  assert.match(body.answer, /as-quenched|as quenched/i)
+  assert.match(body.answer, /19\.21/)
+  assert.match(body.answer, /679\.33/)
+  assert.match(body.answer, /WI-HT-4CR13#5/)
+  assert.match(body.answer, /demo acceptance criteria/i)
+  assert.equal(body.snowflakeSuspended, undefined)
+  assert.doesNotMatch(body.answer, /ISO\s*\d/)
+})
+
 test('POST /ask rejects an empty question', async () => {
   const { status, body } = await post('/ask', { question: '  ' })
   assert.equal(status, 400)

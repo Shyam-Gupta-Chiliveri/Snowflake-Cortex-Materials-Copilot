@@ -53,10 +53,23 @@ export function compose({ routed, routes = [], ncrs = [], sem, tempering, factor
   }
 
   if (routed.primary === 'compare' && picked.length >= 2) {
-    const [a, b] = picked
-    const better = a.ductMean >= b.ductMean ? a : b
-    lines.push(`**${better.routeKey} has the higher mean ductility (${better.ductMean} % vs ${(better === a ? b : a).ductMean} %).**`)
-    for (const r of picked) lines.push(`- ${line(r)}`)
+    const judged = picked.map((r) => ({ r, gate: evaluate(r, { routes, ncrs }) }))
+    const series = judged.find((x) => x.r.routeKey === 'V14')
+    const quenched = judged.filter((x) => /as quenched|untempered/i.test(x.r.routeLabel))
+    if (series && quenched.length) {
+      lines.push(`**${series.r.routeKey} (${series.r.routeLabel}) is recommended for series production under ${RULE_REF}. As-quenched V6 is hard and brittle and is not recommended.**`)
+    } else {
+      const [a, b] = picked
+      const better = a.ductMean >= b.ductMean ? a : b
+      const other = better === a ? b : a
+      lines.push(`**${better.routeKey} has the higher mean ductility (${better.ductMean} % vs ${other.ductMean} %).**`)
+    }
+    for (const { r, gate } of judged) {
+      const dec = gate.recommended ? 'recommended' : 'not recommended'
+      const extra = [...gate.reasons, ...gate.warnings.map((w) => `warning: ${w}`)][0]
+      lines.push(`- ${line(r)} — ${dec}${extra ? `; ${extra}` : ''}`)
+    }
+    lines.push(`- ${RULE_REF} limits are demo acceptance criteria (ductility at least ${CRITERIA.minDuct} %, HV10 at least ${CRITERIA.minHv}, low-duct share under ${CRITERIA.maxLowShare} %), not a clause from a standard.`)
     return lines.join('\n')
   }
 

@@ -9,7 +9,8 @@ export async function start(env = process.env) {
     const s = app.listen(cfg.port, '0.0.0.0', () => resolve(s))
   })
   const info = await app.locals.repo.info()
-  console.log(`materials copilot on :${cfg.port} (${info.mode}${app.locals.reason ? `; ${app.locals.reason}` : ''})`)
+  const reason = app.locals.state?.reason
+  console.log(`materials copilot on :${cfg.port} (${info.mode}${reason ? `; ${reason}` : ''})`)
   return { server, repo: app.locals.repo, app }
 }
 

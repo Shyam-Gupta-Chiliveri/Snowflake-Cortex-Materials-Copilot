@@ -78,7 +78,7 @@ docker compose up --build
 # http://127.0.0.1:8080
 ```
 
-The public site is that image on k3s (`deploy/k8s.yaml`, NodePort 30085, Caddy at `cortex.138.2.179.154.sslip.io`). Snowflake keys are a cluster secret, not in the image. `GET /health` on the live host should report `"mode": "snowflake"` and `"cortex": "live warehouse · LLM trial-blocked (composer)"`.
+The public site is that image on k3s (`deploy/k8s.yaml`, NodePort 30085, Caddy at `cortex.138.2.179.154.sslip.io`). Snowflake keys are a cluster secret, not in the image. While the account can run queries, `GET /health` reports `"mode": "snowflake"`. If Snowflake suspends the account, the site stays up on the local warehouse mirror, `/health` says the account is suspended, and `POST /ask` answers from that mirror and says Cortex cannot be called.
 
 Rebuild the local mirror after you have the raw CSVs:
 

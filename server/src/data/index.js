@@ -1,16 +1,26 @@
 import { hasSnowflake } from '../config.js'
 import { createMirror } from './mirror.js'
+import { SUSPENSION_REASON, errorText, warehouseDown, withMirrorFallback } from './fallback.js'
 
-// Snowflake when configured and reachable, otherwise the local mirror. The UI and
-// every answer show which one served the request.
+// Snowflake when configured and reachable, otherwise the local mirror. If the
+// account is suspended after startup, later queries switch to the mirror too.
 export async function createRepo(cfg) {
   const mirror = createMirror()
-  if (!hasSnowflake(cfg)) return { repo: mirror, mirror, reason: 'Snowflake is not configured (local mirror)' }
+  const state = { down: false, reason: null }
+  if (!hasSnowflake(cfg)) {
+    state.reason = 'Snowflake is not configured (local mirror)'
+    return { repo: mirror, mirror, state }
+  }
   try {
     const { createSnowflake } = await import('./snowflake.js')
-    const repo = await createSnowflake(cfg)
-    return { repo, mirror, reason: null }
+    const live = await createSnowflake(cfg)
+    return { repo: withMirrorFallback(live, mirror, state), mirror, state }
   } catch (e) {
-    return { repo: mirror, mirror, reason: `Snowflake not reachable, serving the local mirror: ${String(e.message).slice(0, 160)}` }
+    state.down = true
+    state.reason = warehouseDown(e)
+      ? SUSPENSION_REASON
+      : `Snowflake not reachable, serving the local mirror: ${errorText(e).slice(0, 160)}`
+    const dead = { mode: 'snowflake', close: async () => {} }
+    return { repo: withMirrorFallback(dead, mirror, state), mirror, state }
   }
 }

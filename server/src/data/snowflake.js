@@ -30,6 +30,7 @@ export async function createSnowflake(cfg) {
   const pool = snowflake.createPool({
     account: sf.account, username: sf.username, authenticator: 'SNOWFLAKE_JWT', privateKey: sf.privateKey,
     role: sf.role, warehouse: sf.warehouse, database: sf.database, application: 'MaterialsCopilot', clientSessionKeepAlive: true,
+    loginTimeout: 15000,
   }, { max: 4, min: 0, evictionRunIntervalMillis: 60000, idleTimeoutMillis: 300000 })
 
   const q = (sqlText, binds = []) => pool.use((conn) => new Promise((resolve, reject) => {

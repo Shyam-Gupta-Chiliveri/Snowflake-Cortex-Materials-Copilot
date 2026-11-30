@@ -6,9 +6,10 @@ import { createRepo } from './data/index.js'
 import { ask } from './agent/orchestrator.js'
 import { kpis, groups, anomalies, previewIncident } from './products.js'
 import { createIncident } from './servicenow.js'
+import { accountSuspended, discloseSuspension } from './data/fallback.js'
 
 export async function createApp(cfg = loadConfig()) {
-  const { repo, reason } = await createRepo(cfg)
+  const { repo, state } = await createRepo(cfg)
   const app = express()
   app.disable('x-powered-by')
   app.use(express.json({ limit: '64kb' }))
@@ -24,16 +25,20 @@ export async function createApp(cfg = loadConfig()) {
 
   app.get('/health', wrap(async (_req, res) => {
     const info = await repo.info()
+    const suspended = accountSuspended(state)
     res.json({
       ok: true,
       service: 'snowflake-cortex-materials-copilot',
       mode: info.mode,
       label: info.label,
-      cortex: info.mode === 'snowflake' ? 'live warehouse · LLM trial-blocked (composer)' : 'mocked',
+      cortex: suspended
+        ? 'unavailable — Snowflake account is suspended, so Cortex cannot be called'
+        : info.mode === 'snowflake' ? 'live warehouse · LLM trial-blocked (composer)' : 'mocked',
       search: info.search,
       ml: info.ml,
-      reason,
-      account: info.account || null,
+      reason: state.reason,
+      snowflakeSuspended: suspended,
+      account: suspended ? null : (info.account || null),
     })
   }))
 
@@ -41,7 +46,7 @@ export async function createApp(cfg = loadConfig()) {
     const question = String(req.body?.question || '').trim()
     if (!question) return res.status(400).json({ error: 'Please enter a question.' })
     if (question.length > 2000) return res.status(400).json({ error: 'Question is too long (max 2000 characters).' })
-    res.json(await ask(question, repo))
+    res.json(discloseSuspension(await ask(question, repo), state))
   }))
 
   app.get('/kpis', wrap(async (_req, res) => res.json(await kpis(repo))))
@@ -51,7 +56,7 @@ export async function createApp(cfg = loadConfig()) {
   app.get('/sem', wrap(async (_req, res) => res.json(await repo.sem())))
   app.get('/ncrs', wrap(async (_req, res) => res.json(await repo.ncrs())))
   app.get('/factors', wrap(async (_req, res) => res.json(await repo.factors())))
-  app.get('/pipeline', wrap(async (_req, res) => res.json({ objects: await repo.pipeline(), reason })))
+  app.get('/pipeline', wrap(async (_req, res) => res.json({ objects: await repo.pipeline(), reason: state.reason })))
   app.get('/ml', wrap(async (_req, res) => res.json((await repo.ml()) || { status: 'Target', note: 'Train with npm run snowflake:build after ACCOUNTADMIN setup' })))
   app.get('/documents', wrap(async (_req, res) => res.json(await repo.documents())))
 
@@ -94,6 +99,6 @@ export async function createApp(cfg = loadConfig()) {
   })
 
   app.locals.repo = repo
-  app.locals.reason = reason
+  app.locals.state = state
   return app
 }

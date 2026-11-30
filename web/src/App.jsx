@@ -46,6 +46,7 @@ export default function App() {
 
   const [crumb, title, View] = VIEWS[view] || VIEWS.overview
   const live = health?.mode === 'snowflake'
+  const suspended = /suspended/i.test(health?.reason || '') || health?.snowflakeSuspended === true
 
   return (
     <div className="app">
@@ -66,7 +67,7 @@ export default function App() {
           <Nav href="#/servicenow" id="servicenow" view={view} label="ServiceNow preview" />
         </nav>
         <div className="foot">
-          <div className="row"><span>{health ? (live ? `Cortex · ${health.cortex}` : `Local mirror · Cortex mocked`) : 'Connecting…'}</span></div>
+          <div className="row"><span>{health ? (live ? `Cortex · ${health.cortex}` : suspended ? 'Snowflake account suspended · warehouse mirror' : 'Local mirror · Cortex mocked') : 'Connecting…'}</span></div>
           <div className="row">
             <button className="toggle" type="button" onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}>
               {theme === 'dark' ? 'Light theme' : 'Dark theme'}
@@ -85,7 +86,7 @@ export default function App() {
           <div className="spacer" />
           <span className={`live${live ? '' : ' warn'}`}>
             <i />
-            {live ? 'Live on Snowflake' : 'Local mirror · Cortex mocked'}
+            {live ? 'Live on Snowflake' : suspended ? 'Mirror · Snowflake account suspended' : 'Local mirror · Cortex mocked'}
           </span>
         </header>
         <section className="view">
