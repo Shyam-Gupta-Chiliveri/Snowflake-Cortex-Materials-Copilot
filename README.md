@@ -49,7 +49,7 @@ When Snowflake is disconnected the API serves `data/mirror/products.json` and **
 | Snowflake ML forecast / anomaly detection | **Target** | Source CSVs have no time index; rule-based `MART.ANOMALIES` is the live product |
 | ServiceNow | **Artifact** | Stub incident payload unless `SERVICENOW_*` is set |
 | Public site | **Live** | [Snowflake-Cortex-Materials-Copilot](https://shyam-gupta-chiliveri.github.io/Snowflake-Cortex-Materials-Copilot/) — GitHub Pages, answers from the local mirror |
-| Related Streamlit apps | **Live** | Not merged: [Agentic](https://huggingface.co/spaces/Shyam-sunder-Chiliveri/materials-intelligence), [SEM](https://huggingface.co/spaces/Shyam-sunder-Chiliveri/sem-classifier), [RAG](https://shyam-gupta-chiliveri.github.io/materials-intelligence/rag/), [SAP](https://shyam-gupta-chiliveri.github.io/SAP-BTP-Quality-Copilot/) |
+| Related Streamlit apps | **Live** | Not merged: [Agentic](https://shyam-sunder-chiliveri-materials-intelligence.hf.space), [SEM](https://shyam-sunder-chiliveri-sem-classifier.hf.space), [RAG](https://shyam-gupta-chiliveri.github.io/materials-intelligence/rag/), [SAP](https://shyam-gupta-chiliveri.github.io/SAP-BTP-Quality-Copilot/) |
 
 ## Honest limits
 
