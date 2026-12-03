@@ -207,10 +207,10 @@ const COPY = {
     incidentOpened: 'Incident opened.',
     snStub: 'ServiceNow is not configured. This is the incident that would be opened.',
     relatedApps: [
-      ['Agentic AI', 'https://138.2.179.154.sslip.io', '138.2.179.154.sslip.io', 'multi-agent materials assistant.'],
-      ['SEM classifier', 'https://sem.138.2.179.154.sslip.io', 'sem.138.2.179.154.sslip.io', 'U-Net ductile / brittle maps.'],
-      ['RAG', 'https://rag.138.2.179.154.sslip.io', 'rag.138.2.179.154.sslip.io', 'standards / thesis retrieval.'],
-      ['SAP workbench', 'https://quality.138.2.179.154.sslip.io', 'quality.138.2.179.154.sslip.io', 'CAP + Gen AI Hub quality copilot.'],
+      ['Agentic AI', 'https://shyam-gupta-chiliveri.github.io/materials-intelligence/case/', 'materials-intelligence/case', 'multi-agent materials assistant.'],
+      ['SEM classifier', 'https://shyam-gupta-chiliveri.github.io/materials-intelligence/sem/', 'materials-intelligence/sem', 'U-Net ductile / brittle maps.'],
+      ['RAG', 'https://shyam-gupta-chiliveri.github.io/materials-intelligence/rag/', 'materials-intelligence/rag', 'standards / thesis retrieval.'],
+      ['SAP workbench', 'https://shyam-gupta-chiliveri.github.io/SAP-BTP-Quality-Copilot/', 'SAP-BTP-Quality-Copilot', 'CAP + Gen AI Hub quality copilot.'],
     ],
   },
   de: {
@@ -392,10 +392,10 @@ const COPY = {
     incidentOpened: 'Incident geöffnet.',
     snStub: 'ServiceNow ist nicht konfiguriert. Dies ist der Incident, der geöffnet würde.',
     relatedApps: [
-      ['Agentic AI', 'https://138.2.179.154.sslip.io', '138.2.179.154.sslip.io', 'Multi-Agenten-Werkstoffassistent.'],
-      ['SEM-Klassifikator', 'https://sem.138.2.179.154.sslip.io', 'sem.138.2.179.154.sslip.io', 'U-Net-Karten duktil / spröde.'],
-      ['RAG', 'https://rag.138.2.179.154.sslip.io', 'rag.138.2.179.154.sslip.io', 'Normen- und Thesis-Suche.'],
-      ['SAP-Werkbank', 'https://quality.138.2.179.154.sslip.io', 'quality.138.2.179.154.sslip.io', 'CAP + Gen AI Hub Qualitätscopilot.'],
+      ['Agentic AI', 'https://shyam-gupta-chiliveri.github.io/materials-intelligence/case/', 'materials-intelligence/case', 'Multi-Agenten-Werkstoffassistent.'],
+      ['SEM-Klassifikator', 'https://shyam-gupta-chiliveri.github.io/materials-intelligence/sem/', 'materials-intelligence/sem', 'U-Net-Karten duktil / spröde.'],
+      ['RAG', 'https://shyam-gupta-chiliveri.github.io/materials-intelligence/rag/', 'materials-intelligence/rag', 'Normen- und Thesis-Suche.'],
+      ['SAP-Werkbank', 'https://shyam-gupta-chiliveri.github.io/SAP-BTP-Quality-Copilot/', 'SAP-BTP-Quality-Copilot', 'CAP + Gen AI Hub Qualitätscopilot.'],
     ],
   },
 }

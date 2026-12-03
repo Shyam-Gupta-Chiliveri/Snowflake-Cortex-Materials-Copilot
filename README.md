@@ -1,10 +1,10 @@
 # Snowflake Cortex materials quality copilot
 
-**Live demo:** https://cortex.138.2.179.154.sslip.io
+**Live demo:** https://shyam-gupta-chiliveri.github.io/Snowflake-Cortex-Materials-Copilot/
 
 English questions over **4Cr13 / X46CrS13 axle heat treatment**: 385,000 HV10 and three-point bending tests, SEM ductile/brittle maps, and 8D nonconformances. Answers are grounded on Snowflake data products (or a local mirror) and gated by work instruction WI-HT-4CR13.
 
-Same plant story as the SAP quality copilot — not a generic pharma demo. The public site is one Docker image (React build + Express API) on the existing Always Free k3s node.
+Same plant story as the SAP quality copilot — not a generic pharma demo. The public site is the React workbench on GitHub Pages. Questions are answered in the browser from the local warehouse mirror.
 
 ## Problem
 
@@ -48,8 +48,8 @@ When Snowflake is disconnected the API serves `data/mirror/products.json` and **
 | Snowflake ML classification | **Target** | Trained in-warehouse; skipped gracefully if the trial cannot run it |
 | Snowflake ML forecast / anomaly detection | **Target** | Source CSVs have no time index; rule-based `MART.ANOMALIES` is the live product |
 | ServiceNow | **Artifact** | Stub incident payload unless `SERVICENOW_*` is set |
-| Public Docker site | **Live** | [cortex.138.2.179.154.sslip.io](https://cortex.138.2.179.154.sslip.io) — one image, k3s `cortex-copilot`, Snowflake secret at runtime |
-| Related Streamlit apps | **Live** | Not merged: [Agentic](https://138.2.179.154.sslip.io), [SEM](https://sem.138.2.179.154.sslip.io), [RAG](https://rag.138.2.179.154.sslip.io), [SAP](https://quality.138.2.179.154.sslip.io) |
+| Public site | **Live** | [Snowflake-Cortex-Materials-Copilot](https://shyam-gupta-chiliveri.github.io/Snowflake-Cortex-Materials-Copilot/) — GitHub Pages, answers from the local mirror |
+| Related Streamlit apps | **Live** | Not merged: [Agentic](https://shyam-gupta-chiliveri.github.io/materials-intelligence/case/), [SEM](https://shyam-gupta-chiliveri.github.io/materials-intelligence/sem/), [RAG](https://shyam-gupta-chiliveri.github.io/materials-intelligence/rag/), [SAP](https://shyam-gupta-chiliveri.github.io/SAP-BTP-Quality-Copilot/) |
 
 ## Honest limits
 
@@ -78,7 +78,7 @@ docker compose up --build
 # http://127.0.0.1:8080
 ```
 
-The public site is that image on k3s (`deploy/k8s.yaml`, NodePort 30085, Caddy at `cortex.138.2.179.154.sslip.io`). Snowflake keys are a cluster secret, not in the image. While the account can run queries, `GET /health` reports `"mode": "snowflake"`. If Snowflake suspends the account, the site stays up on the local warehouse mirror, `/health` says the account is suspended, and `POST /ask` answers from that mirror and says Cortex cannot be called.
+The public site is GitHub Pages. It answers from the local mirror in the browser. A Snowflake account is not required to open the demo.
 
 Rebuild the local mirror after you have the raw CSVs:
 
